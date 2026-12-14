@@ -18,6 +18,7 @@ spec:
         - key: kubernetes.io/metadata.name
           operator: In
           values:
+          - arcane
           - argocd
           - headlamp
           - jellyfin
@@ -38,6 +39,7 @@ spec:
           - key: kubernetes.io/metadata.name
             operator: In
             values:
+            - arcane
             - argocd
             - headlamp
             - jellyfin
