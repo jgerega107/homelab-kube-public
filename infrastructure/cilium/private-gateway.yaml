@@ -22,7 +22,6 @@ spec:
           - argocd
           - headlamp
           - jellyfin
-          - komodo
           - kube-system
           - longhorn-system
           - media
@@ -43,7 +42,6 @@ spec:
             - argocd
             - headlamp
             - jellyfin
-            - komodo
             - kube-system
             - longhorn-system
             - media
