@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-downloads
+  labels:
+    app.kubernetes.io/part-of: media
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: media
+    name: downloads
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/media/downloads
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: downloads
+  namespace: media
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: media-downloads
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-movies
+  labels:
+    app.kubernetes.io/part-of: media
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: media
+    name: movies
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/media/movies
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: movies
+  namespace: media
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: media-movies
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-tv
+  labels:
+    app.kubernetes.io/part-of: media
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: media
+    name: tv
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/media/tv
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tv
+  namespace: media
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: media-tv
+  resources:
+    requests:
+      storage: 1Ti

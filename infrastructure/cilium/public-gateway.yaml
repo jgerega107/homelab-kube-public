@@ -1,0 +1,48 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: kube-system
+  annotations:
+    external-dns.kubernetes.io/target: example.org
+spec:
+  gatewayClassName: public
+  addresses:
+  - value: 192.0.2.11
+  infrastructure:
+    labels:
+      homelab.example.org/lan-vip: 'true'
+  allowedListeners:
+    namespaces:
+      from: Selector
+      selector:
+        matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+          - aurral
+          - fluxer
+          - media
+          - jellyfin
+          - immich
+          - homeassistant-external
+          - copyparty
+  listeners:
+  - name: http
+    port: 80
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: Selector
+        selector:
+          matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: In
+            values:
+            - aurral
+            - fluxer
+            - media
+            - jellyfin
+            - immich
+            - homeassistant-external
+            - copyparty

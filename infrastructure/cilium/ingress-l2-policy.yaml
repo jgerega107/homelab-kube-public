@@ -1,0 +1,15 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: ingress-lan
+spec:
+  serviceSelector:
+    matchLabels:
+      homelab.example.org/lan-vip: 'true'
+  nodeSelector:
+    matchLabels:
+      homelab.example.org/vip-eligible: 'true'
+    matchExpressions:
+    - key: homelab.example.org/vip-drain
+      operator: DoesNotExist
+  loadBalancerIPs: true

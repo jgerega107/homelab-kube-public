@@ -1,0 +1,18 @@
+groups:
+    - name: unifi
+      rules:
+          - alert: Unifi sensor temperature high
+            expr: unpoller_device_temperature_celsius > 80
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: "UniFi {{ $labels.name }} sensor {{ $labels.temp_area }} is at {{ $value }} °C after 5 minutes above 80 °C"
+
+          - alert: UDM LAN packet loss
+            expr: increase(unpoller_device_port_receive_dropped_total{name="Example Gateway",port_ip="203.0.113.1"}[5m]) > 0
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "UniFi {{ $labels.name }} LAN port {{ $labels.port_name }} is dropping incoming packets"

@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: public-robots
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: public-robots
+  template:
+    metadata:
+      labels:
+        app: public-robots
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: robots
+        image: hashicorp/http-echo:1.0.0@sha256:fcb75f691c8b0414d670ae570240cbf95502cc18a9ba57e982ecac589760a186
+        args:
+        - -listen=:8080
+        - |
+          -text=User-agent: *
+          Allow: /
+        ports:
+        - name: http
+          containerPort: 8080
+        resources:
+          requests:
+            cpu: 5m
+            memory: 8Mi
+          limits:
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /robots.txt
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /robots.txt
+            port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: public-robots
+  namespace: kube-system
+spec:
+  selector:
+    app: public-robots
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: public-robots
+  namespace: kube-system
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: aurral
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: homeassistant-external
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: immich
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: jellyfin
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: media
+  to:
+  - group: ''
+    kind: Service
+    name: public-robots

@@ -1,0 +1,37 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumGatewayClassConfig
+metadata:
+  name: public
+  namespace: kube-system
+spec:
+  telemetry:
+    accessLogs:
+    - format: JSON
+      json:
+        authority: '%REQUEST_HEADER(:AUTHORITY)%'
+        bytes_received: '%BYTES_RECEIVED%'
+        bytes_sent: '%BYTES_SENT%'
+        duration: '%DURATION%'
+        method: '%REQUEST_HEADER(:METHOD)%'
+        path: '%PATH(NQ)%'
+        protocol: '%PROTOCOL%'
+        request_id: '%REQUEST_HEADER(X-REQUEST-ID)%'
+        response_code: '%RESPONSE_CODE%'
+        response_flags: '%RESPONSE_FLAGS%'
+        start_time: '%START_TIME%'
+        upstream_host: '%UPSTREAM_HOST%'
+        upstream_service_time: '%RESPONSE_HEADER(X-ENVOY-UPSTREAM-SERVICE-TIME)%'
+        user_agent: '%REQUEST_HEADER(USER-AGENT)%'
+        x_forwarded_for: '%REQUEST_HEADER(X-FORWARDED-FOR)%'
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: public
+spec:
+  controllerName: io.cilium/gateway-controller
+  parametersRef:
+    group: cilium.io
+    kind: CiliumGatewayClassConfig
+    name: public
+    namespace: kube-system

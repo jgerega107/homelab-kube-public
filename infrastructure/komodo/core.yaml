@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: komodo-core
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: komodo-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: komodo-core
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: core
+        image: ghcr.io/moghtech/komodo-core:2.4.0@sha256:696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa
+        env:
+        - name: KOMODO_HOST
+          value: https://komodo.internal.example.org
+        - name: KOMODO_LOCAL_AUTH
+          value: 'true'
+        - name: KOMODO_DISABLE_USER_REGISTRATION
+          value: 'true'
+        - name: KOMODO_INIT_ADMIN_USERNAME
+          value: admin
+        - name: KOMODO_INIT_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: komodo-credentials
+              key: admin-password
+        - name: KOMODO_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: komodo-credentials
+              key: jwt-secret
+        - name: KOMODO_DATABASE_ADDRESS
+          value: komodo-mongodb:27017
+        - name: KOMODO_DATABASE_USERNAME
+          value: komodo
+        - name: KOMODO_DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: komodo-credentials
+              key: mongo-password
+        ports:
+        - name: http
+          containerPort: 9120
+        startupProbe:
+          httpGet:
+            path: /version
+            port: http
+          periodSeconds: 5
+          failureThreshold: 24
+        readinessProbe:
+          httpGet:
+            path: /version
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /version
+            port: http
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: keys
+          mountPath: /config/keys
+      volumes:
+      - name: keys
+        persistentVolumeClaim:
+          claimName: komodo-core-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: komodo-core
+spec:
+  selector:
+    app.kubernetes.io/name: komodo-core
+  ports:
+  - name: http
+    port: 9120
+    targetPort: http

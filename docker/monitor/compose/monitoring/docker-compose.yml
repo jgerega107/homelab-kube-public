@@ -1,0 +1,70 @@
+services:
+    grafana:
+        image: grafana/grafana@sha256:d9396b0512fbc30b7512e230982ca9be6462c4db0da3fa541da7f8b346ac82e2
+        x-image-update-tag: latest-slim
+        volumes:
+            - /srv/example/grafana/data:/var/lib/grafana
+            - ./config/grafana:/etc/grafana/custom:ro
+        environment:
+            - GF_PATHS_CONFIG=/etc/grafana/custom/grafana.ini
+            - GF_SERVER_ROOT_URL=https://grafana.private.example.org
+        restart: unless-stopped
+        ports:
+            - 3000:3000
+        labels:
+            - "backup.stop=true"
+            - "metrics.port=3000"
+    loki:
+        image: grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+        x-image-update-tag: latest
+        command: ["-config.file=/etc/loki/config.yaml"]
+        ports:
+            - 3100:3100
+        volumes:
+            - /srv/example/loki:/loki
+            - ./config/loki/loki.yaml:/etc/loki/config.yaml:ro
+        restart: unless-stopped
+        labels:
+            - "backup.stop=true"
+            - "metrics.port=3100"
+    prometheus:
+        image: ghcr.io/prometheus/prometheus@sha256:e9ce5e45f83defe68737ae9bab22c8369c1dff11ca0091d09aa506bc5ee90689
+        x-image-update-tag: latest-distroless
+        ports:
+            - 9090:9090
+        volumes:
+            - ./config/prometheus:/etc/prometheus:ro
+            - /srv/example/prometheus/data:/prometheus
+        command:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.path=/prometheus"
+            - "--web.enable-remote-write-receiver"
+            - "--web.external-url=https://prometheus.private.example.org"
+            - "--enable-feature=native-histograms"
+            - "--web.enable-admin-api"
+        restart: unless-stopped
+        labels:
+            - "backup.stop=true"
+            - "metrics.port=9090"
+    nut-exporter:
+        image: ghcr.io/druggeri/nut_exporter@sha256:276460d141c732772f8b1fcd785a7de272473e6d39fd85c32b163efc2999cb9a
+        x-image-update-tag: latest
+        environment:
+            - NUT_EXPORTER_VARIABLES=battery.charge,battery.runtime,battery.voltage,battery.voltage.nominal,input.voltage,input.voltage.nominal,output.voltage,ups.load,ups.status
+        ports:
+            - "127.0.0.1:9199:9199"
+        restart: unless-stopped
+    unifi-poller:
+        restart: always
+        image: ghcr.io/unpoller/unpoller@sha256:ff716175e63256e8af7782919e6f7ca0dbf2872080f91825c09149ec12e5bce2
+        x-image-update-tag: latest
+        environment:
+            - UP_INFLUXDB_DISABLE=true
+            - UP_UNIFI_CONTROLLER_0_USER=${UP_UNIFI_CONTROLLER_0_USER:?Set the UniFi controller username}
+            - UP_UNIFI_CONTROLLER_0_PASS=${UP_UNIFI_CONTROLLER_0_PASS:?Set the UniFi controller password}
+            - UP_UNIFI_CONTROLLER_0_URL=${UP_UNIFI_CONTROLLER_0_URL:?Set the UniFi controller URL}
+            - UP_UNIFI_CONTROLLER_0_SAVE_DPI=${UP_UNIFI_CONTROLLER_0_SAVE_DPI:-true}
+        ports:
+            - 9130
+        labels:
+            - "metrics.port=9130"

@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: filesystem-trim-weekly
+  namespace: longhorn-system
+spec:
+  cron: "0 9 * * 4"
+  task: filesystem-trim
+  groups:
+  - default
+  retentionPolicy: count-based
+  retain: 0
+  concurrency: 1
+  labels: {}

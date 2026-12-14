@@ -1,0 +1,2 @@
+clusterRoleBinding:
+  clusterRoleName: view

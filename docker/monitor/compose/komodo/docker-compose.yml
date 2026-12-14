@@ -1,0 +1,17 @@
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PERIPHERY_CORE_ADDRESS: https://komodo.internal.example.org
+      PERIPHERY_CONNECT_AS: monitor
+      PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/komodo:/etc/komodo
+      - periphery-keys:/config/keys
+
+volumes:
+  periphery-keys:

@@ -1,0 +1,83 @@
+{{- $discordMessage := `
+{{- range $index, $alert := .Alerts -}}
+  {{- if $index }}{{ "\n\n" }}{{ end -}}
+  {{- with $alert.Annotations.summary -}}
+    {{- . -}}
+    {{- if or $alert.GeneratorURL $alert.SilenceURL }}{{ "\n\n" }}{{ end -}}
+  {{- end -}}
+  {{- with $alert.GeneratorURL }}[Source]({{ . }}){{ end -}}
+  {{- if and $alert.GeneratorURL $alert.SilenceURL }} · {{ end -}}
+  {{- with $alert.SilenceURL }}[Silence]({{ . }}){{ end -}}
+{{- end -}}` -}}
+{{- $pushoverMessage := `
+{{- /* Keep links intact within Grafana's 1024-character Pushover message limit. */ -}}
+{{- $message := "" -}}
+{{- range .Alerts -}}
+  {{- $summary := html (index .Annotations "summary") -}}
+  {{- $source := "" -}}
+  {{- with .GeneratorURL }}{{ $source = printf "<a href=\"%s\">Source</a>" (html .) }}{{ end -}}
+  {{- $silence := "" -}}
+  {{- with .SilenceURL }}{{ $silence = printf "<a href=\"%s\">Silence</a>" (html .) }}{{ end -}}
+  {{- $links := print $source (and $source $silence " · ") $silence -}}
+  {{- $body := print $summary (and $summary $links "<br><br>") $links -}}
+  {{- $candidate := print $message (and $message $body "<br><br>") $body -}}
+  {{- if gt (len $candidate) 1024 -}}
+    {{- if not $message -}}
+      {{- $message = $summary -}}
+      {{- $withSource := print $summary (and $summary $source "<br><br>") $source -}}
+      {{- if le (len $withSource) 1024 }}{{ $message = $withSource }}{{ end -}}
+    {{- end -}}
+    {{- break -}}
+  {{- end -}}
+  {{- $message = $candidate -}}
+{{- end -}}
+{{- $message -}}` -}}
+{{- range $route, $priority := dict "default" "0" "critical" "2" }}
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaContactPoint
+metadata:
+  name: homelab-alerts-{{ $route }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  receivers:
+  - uid: homelab-discord-{{ $route }}
+    type: discord
+    disableResolveMessage: false
+    settings:
+      use_embed_description: true
+      message: |-
+        {{- $discordMessage | trim | nindent 8 }}
+    valuesFrom:
+    - targetPath: url
+      valueFrom:
+        secretKeyRef:
+          name: {{ $.Values.notifications.secretName | quote }}
+          key: discord-webhook-url
+  - uid: homelab-pushover-{{ $route }}
+    type: pushover
+    disableResolveMessage: true
+    settings:
+      priority: {{ $priority | quote }}
+      message: |-
+        {{- $pushoverMessage | trim | nindent 8 }}
+      {{- if eq $route "critical" }}
+      retry: "60"
+      expire: "3600"
+      {{- end }}
+    valuesFrom:
+    - targetPath: userKey
+      valueFrom:
+        secretKeyRef:
+          name: {{ $.Values.notifications.secretName | quote }}
+          key: pushover-user-key
+    - targetPath: apiToken
+      valueFrom:
+        secretKeyRef:
+          name: {{ $.Values.notifications.secretName | quote }}
+          key: pushover-api-token
+{{- end }}

@@ -1,0 +1,70 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: komodo
+spec:
+  parentRef:
+    name: private
+    namespace: kube-system
+  listeners:
+  - name: https
+    hostname: komodo.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: komodo-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: komodo-tls
+spec:
+  secretName: komodo-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - komodo.internal.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: komodo
+spec:
+  parentRefs:
+  - name: komodo
+    kind: ListenerSet
+    sectionName: https
+  hostnames:
+  - komodo.internal.example.org
+  rules:
+  - backendRefs:
+    - name: komodo-core
+      port: 9120
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: komodo.internal.example.org
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: komodo-https-redirect
+spec:
+  parentRefs:
+  - name: private
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - komodo.internal.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301

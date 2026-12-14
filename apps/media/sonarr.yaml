@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sonarr
+  namespace: media
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sonarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sonarr
+    spec:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+        - name: ndots
+          value: "1"
+      containers:
+      - name: sonarr
+        image: lscr.io/linuxserver/sonarr:latest@sha256:b1741c12b620ed9345bafd5b0266c28ac8c44b46a3ee8548ab0f15c501d54156
+        env:
+        - name: TZ
+          value: UTC
+        ports:
+        - name: http
+          containerPort: 8989
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: downloads
+          mountPath: /downloads
+        - name: library
+          mountPath: /tv
+        readinessProbe:
+          tcpSocket:
+            port: http
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: sonarr-config-longhorn
+      - name: downloads
+        persistentVolumeClaim:
+          claimName: downloads
+      - name: library
+        persistentVolumeClaim:
+          claimName: tv
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sonarr
+  namespace: media
+spec:
+  selector:
+    app.kubernetes.io/name: sonarr
+  ports:
+  - name: http
+    port: 8989

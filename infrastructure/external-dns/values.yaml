@@ -1,0 +1,7 @@
+policy: sync
+txtPrefix: "k8s.%{record_type}-"
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "7979"
+  prometheus.io/path: /metrics

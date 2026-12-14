@@ -1,0 +1,9 @@
+smartctl-exporter:
+  extraArgs:
+    smartctl.device-exclude: bus*
+  podAnnotations:
+    prometheus.io/scrape: 'true'
+    prometheus.io/port: '9633'
+  rbac:
+    create: false
+  fullnameOverride: smartctl-exporter-prometheus-smartctl-exporter

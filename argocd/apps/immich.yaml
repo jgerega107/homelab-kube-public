@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: immich
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: immich
+  sources:
+  - repoURL: oci://ghcr.io/immich-app/immich-charts/immich
+    targetRevision: '0.13.4'
+    path: .
+    helm:
+      releaseName: immich
+      valueFiles:
+      - $values/apps/immich/values.yaml
+  - repoURL: https://git.example.org/lab/cluster.git
+    targetRevision: main
+    ref: values
+    path: apps/immich/resources

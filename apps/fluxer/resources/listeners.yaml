@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: fluxer
+spec:
+  parentRef:
+    name: public
+    namespace: kube-system
+  listeners:
+  - name: https-fluxer
+    hostname: chat.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: fluxer-tls

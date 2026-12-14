@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  sources:
+  - repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.24.0
+    helm:
+      valueFiles:
+      - $values/infrastructure/external-dns/values.yaml
+      - $values/infrastructure/external-dns/primary.values.yaml
+      releaseName: external-dns-primary
+  - repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.24.0
+    helm:
+      valueFiles:
+      - $values/infrastructure/external-dns/values.yaml
+      - $values/infrastructure/external-dns/chat.values.yaml
+      releaseName: external-dns-chat
+  - repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.24.0
+    helm:
+      valueFiles:
+      - $values/infrastructure/external-dns/values.yaml
+      - $values/infrastructure/external-dns/unifi.values.yaml
+      releaseName: external-dns-unifi
+  - repoURL: https://git.example.org/lab/cluster.git
+    targetRevision: main
+    ref: values
+  syncPolicy:
+    syncOptions:
+    - CreateNamespace=true

@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft-vanilla-2026
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: minecraft-vanilla-2026
+  template:
+    metadata:
+      labels:
+        app: minecraft-vanilla-2026
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: minecraft-vanilla-2026
+        image: ghcr.io/itzg/minecraft-server:2026.12.0-java25@sha256:a24eddcd8030a3d1debf24ab0a569203838481abf77bcf8225c9ee4254b066b1
+        env:
+        - name: EULA
+          value: 'TRUE'
+        - name: TYPE
+          value: PAPER
+        - name: VERSION
+          value: '26.3'
+        - name: MEMORY
+          value: 2G
+        resources:
+          requests:
+            cpu: 500m
+            memory: 3Gi
+          limits:
+            memory: 4Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: minecraft
+          containerPort: 25565
+          protocol: TCP
+        startupProbe:
+          tcpSocket:
+            port: minecraft
+          periodSeconds: 5
+          failureThreshold: 120
+        readinessProbe:
+          tcpSocket:
+            port: minecraft
+          periodSeconds: 5
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: minecraft-vanilla-2026
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft-vanilla-2026
+  labels:
+    homelab.example.org/lan-vip: 'true'
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector:
+    app: minecraft-vanilla-2026
+  ports:
+  - name: minecraft
+    port: 25565
+    targetPort: minecraft
+    protocol: TCP

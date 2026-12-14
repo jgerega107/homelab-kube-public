@@ -1,0 +1,147 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qbt
+  namespace: media
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: qbt
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: qbt
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: qbt
+        image: lscr.io/linuxserver/qbittorrent:latest@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
+        env:
+        - name: TZ
+          value: UTC
+        - name: TORRENTING_PORT
+          value: '6881'
+        ports:
+        - name: http
+          containerPort: 8080
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: downloads
+          mountPath: /downloads
+        readinessProbe:
+          tcpSocket:
+            port: http
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -ec
+            - |
+              response=$(curl --fail --silent --show-error --max-time 10 https://am.i.mullvad.net/connected)
+              printf '%s\n' "$response" | grep -Fq 'You are connected to Mullvad'
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          timeoutSeconds: 15
+          failureThreshold: 3
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: qbt-config-longhorn
+      - name: downloads
+        persistentVolumeClaim:
+          claimName: downloads
+      - name: tun
+        hostPath:
+          path: /dev/net/tun
+          type: CharDevice
+      dnsPolicy: None
+      dnsConfig:
+        nameservers:
+        - 127.0.0.1
+      initContainers:
+      - name: gluetun
+        image: qmcgaw/gluetun:latest@sha256:d99e1a5a281175aeaa53cf611f9bca232637943a2d98fccb9ba1d424918cd99c
+        restartPolicy: Always
+        securityContext:
+          privileged: true
+        env:
+        - name: TZ
+          value: UTC
+        - name: FIREWALL_INPUT_PORTS
+          value: '8080,8888'
+        - name: FIREWALL_OUTBOUND_SUBNETS
+          value: 10.244.0.0/16,192.0.2.0/24
+        - name: VPN_SERVICE_PROVIDER
+          value: mullvad
+        - name: VPN_TYPE
+          value: wireguard
+        - name: WIREGUARD_ADDRESSES
+          value: 198.51.100.2/32
+        - name: SERVER_CITIES
+          value: Example City
+        - name: HTTPPROXY
+          value: 'on'
+        - name: HTTPPROXY_USER
+          value: proxy-user
+        - name: HTTPPROXY_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: gluetun-env
+              key: HTTPPROXY_PASSWORD
+        - name: WIREGUARD_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: gluetun-env
+              key: WIREGUARD_PRIVATE_KEY
+        startupProbe:
+          exec:
+            command:
+            - /gluetun-entrypoint
+            - healthcheck
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command:
+            - /gluetun-entrypoint
+            - healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+        volumeMounts:
+        - name: tun
+          mountPath: /dev/net/tun
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qbt
+  namespace: media
+spec:
+  selector:
+    app.kubernetes.io/name: qbt
+  ports:
+  - name: http
+    port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gluetun
+  namespace: media
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: qbt
+  ports:
+  - name: http-proxy
+    port: 8888
+    targetPort: 8888
+    protocol: TCP

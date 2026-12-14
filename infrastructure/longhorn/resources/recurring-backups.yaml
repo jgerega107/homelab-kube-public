@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: zfs-nightly
+  namespace: longhorn-system
+spec:
+  cron: "30 5 * * *"
+  task: backup
+  groups:
+  - zfs-backup
+  retentionPolicy: count-based
+  retain: 14
+  concurrency: 1
+  labels: {}

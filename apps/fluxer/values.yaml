@@ -1,0 +1,42 @@
+domain: chat.example.org
+maintenance: false
+edge:
+  mode: proxy
+ingress:
+  enabled: false
+httpRoute:
+  enabled: true
+  parentRefs:
+  - name: fluxer
+    kind: ListenerSet
+    namespace: fluxer
+    sectionName: https-fluxer
+  timeouts:
+    request: 0s
+voice:
+  mode: external
+persistence:
+  existingClaim: data-fluxer-native-0
+backup:
+  schedule: daily
+  keep: 7
+  hour: 7
+  persistence:
+    enabled: true
+    existingClaim: fluxer-backups
+config:
+  TZ: UTC
+  FLUXER_GEOIP_DB_PATH: /var/lib/geoip/GeoLite2-City.mmdb
+  FLUXER_NSFW_SERVICE_ENDPOINT: http://fluxer-nsfw:8000
+  FLUXER_MEDIA_PROXY_NSFW_THRESHOLD: '0.85'
+  FLUXER_MEDIA_PROXY_ATTACHMENT_SIGNATURE_MODE: enforce
+  FLUXER_UPDATE_CHECK: 'true'
+extraVolumes:
+- name: geoip
+  persistentVolumeClaim:
+    claimName: fluxer-geoip
+    readOnly: true
+extraVolumeMounts:
+- name: geoip
+  mountPath: /var/lib/geoip
+  readOnly: true

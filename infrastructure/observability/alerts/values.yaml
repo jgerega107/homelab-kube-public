@@ -1,0 +1,13 @@
+grafana:
+  url: http://monitor.example.org:3000
+  tokenSecret: grafana-external-token
+  folder: Homelab alerts
+prometheus:
+  url: http://prometheus:9090
+  uid: homelab-alerts-prometheus
+loki:
+  url: http://loki:3100
+  uid: example-loki
+notifications:
+  secretName: grafana-alert-notifications
+evaluationInterval: 30s

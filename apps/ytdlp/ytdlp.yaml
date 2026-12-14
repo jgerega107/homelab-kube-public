@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ytdlp
+  namespace: ytdlp
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ytdlp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ytdlp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: metube
+        image: ghcr.io/alexta69/metube:2026.12.11@sha256:e8a00e0db8304c255a6f4b8e27a203658ea8fa68fd1e94cb0a5d974d8cfa9f03
+        env:
+        - name: YTDL_OPTIONS
+          value: '{"impersonate":"firefox"}'
+        ports:
+        - name: http
+          containerPort: 8081
+        readinessProbe:
+          tcpSocket:
+            port: http
+        volumeMounts:
+        - name: downloads
+          mountPath: /downloads
+      volumes:
+      - name: downloads
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ytdlp
+  namespace: ytdlp
+spec:
+  selector:
+    app.kubernetes.io/name: ytdlp
+  ports:
+  - name: http
+    port: 8081

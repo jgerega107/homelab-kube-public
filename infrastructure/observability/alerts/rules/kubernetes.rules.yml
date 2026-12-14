@@ -1,0 +1,43 @@
+groups:
+    - name: kubernetes
+      rules:
+          - alert: Kubernetes Deployment Replica Shortfall
+            expr: >-
+                (max by (namespace, deployment) (kube_deployment_spec_replicas)
+                - max by (namespace, deployment) (kube_deployment_status_replicas_available)) > 0
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} is missing {{ $value }} available replica(s)"
+
+          - alert: Kubernetes StatefulSet Replica Shortfall
+            expr: >-
+                (max by (namespace, statefulset) (kube_statefulset_replicas)
+                - max by (namespace, statefulset) (kube_statefulset_status_replicas_available)) > 0
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} is missing {{ $value }} available replica(s)"
+
+          - alert: Kubernetes DaemonSet Replica Shortfall
+            expr: >-
+                (max by (namespace, daemonset) (kube_daemonset_status_desired_number_scheduled)
+                - max by (namespace, daemonset) (kube_daemonset_status_number_available)) > 0
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} is missing {{ $value }} available replica(s)"
+
+          - alert: Kubernetes Container Crash Loop
+            expr: >-
+                max by (namespace, pod, container, uid) (
+                max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m])
+                ) == 1
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} is repeatedly entering CrashLoopBackOff"

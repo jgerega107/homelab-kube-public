@@ -1,0 +1,74 @@
+groups:
+    - name: dellhw
+      rules:
+          - alert: Dell Global Storage System Error
+            expr: globalStorageStatus != 3
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "Dell storage at {{ $labels.instance }} reports health status {{ $value }} (OK is 3)"
+
+          - alert: Dell Battery Health Error
+            expr: batteryState != 2
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell storage battery #{{ $labels.batteryNumber }} at {{ $labels.instance }} reports state {{ $value }} (expected 2)"
+
+          - alert: Dell Enclosure Health Error
+            expr: enclosureState != 2
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell enclosure #{{ $labels.enclosureNumber }} at {{ $labels.instance }} reports state {{ $value }} (expected 2)"
+
+          - alert: Dell System Power Health Error
+            expr: systemPowerState != 4
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell system at {{ $labels.instance }} reports power state {{ $value }} (expected 4)"
+
+          - alert: Dell Disk Health Error
+            expr: physicalDiskState != 8
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell disk #{{ $labels.physicalDiskNumber }} at {{ $labels.instance }} reports state {{ $value }} (expected 8)"
+
+          - alert: Dell CPU Health Error
+            expr: processorDeviceStatusState != 3
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell CPU #{{ $labels.processorDeviceIndex }} at {{ $labels.instance }} reports health status {{ $value }} (OK is 3)"
+
+          - alert: Dell Memory Health Error
+            expr: memoryDeviceStatus != 3
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell memory device #{{ $labels.memoryDeviceIndex }} at {{ $labels.instance }} reports health status {{ $value }} (OK is 3)"
+
+          - alert: Dell Power Supply Health Error
+            expr: powerSupplyStatus{powerSupplyIndex!="2"} != 3
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell power supply #{{ $labels.powerSupplyIndex }} at {{ $labels.instance }} reports health status {{ $value }} (OK is 3)"
+
+          - alert: Dell Network Interface Health Error
+            expr: networkDeviceStatus != 3
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Dell NIC #{{ $labels.networkDeviceIndex }} at {{ $labels.instance }} reports health status {{ $value }} (OK is 3)"

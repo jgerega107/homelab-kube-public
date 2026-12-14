@@ -1,0 +1,17 @@
+provider:
+  name: cloudflare
+domainFilters:
+- chat.example.org
+enableGatewayListenerSets: true
+sources:
+- gateway-httproute
+extraArgs:
+  namespace: fluxer
+labelFilter: dns.chat.example.org/publish=true
+txtOwnerId: homelab-chat
+env:
+- name: CF_API_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: external-dns-cloudflare
+      key: CF_API_TOKEN

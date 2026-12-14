@@ -1,0 +1,25 @@
+services:
+  agent:
+    image: grafana/alloy@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+    x-image-update-tag: latest
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy"]
+    network_mode: host
+    cgroup: host
+    volumes:
+      - ./config:/etc/alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /:/rootfs:ro,rslave
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
+      - alloy:/var/lib/alloy/data
+    restart: always
+    privileged: true
+
+volumes:
+  alloy:

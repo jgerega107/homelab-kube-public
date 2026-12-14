@@ -1,0 +1,100 @@
+{{- $nodeLabel := `
+{{- $node := or (index $labels "node") (index $labels "host") (index $labels "hostname") (stripPort (index $labels "instance")) -}}
+{{- reReplaceAll "\\.example\\.org$" "" $node -}}` -}}
+{{- range $filename, $_ := .Files.Glob "rules/*.rules.yml" }}
+  {{- $source := $.Files.Get $filename | fromYaml }}
+  {{- range $group := required (printf "%s must contain alert groups" $filename) $source.groups }}
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: {{ $group.name | replace "." "-" | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  name: {{ $group.name | quote }}
+  folderRef: homelab-alerts
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  interval: {{ $group.interval | default $.Values.evaluationInterval | quote }}
+  rules:
+    {{- range $rule := $group.rules }}
+    {{- $labels := $rule.labels | default dict }}
+  - title: {{ required (printf "%s only supports alerting rules" $filename) $rule.alert | quote }}
+    uid: homelab-{{ printf "%s/%s" $group.name $rule.alert | sha256sum | trunc 24 }}
+    for: {{ $rule.for | default "0s" | quote }}
+    noDataState: OK
+    execErrState: OK
+    missingSeriesEvalsToResolve: 1
+    labels: {{ merge (dict "node" $nodeLabel) $labels | toJson }}
+    {{- with $rule.annotations }}
+    annotations:
+      {{- range $key, $value := . }}
+      {{ $key | quote }}: {{ $value | replace "{{ $value }}" "{{ $values.query.Value }}" | quote }}
+      {{- end }}
+    {{- end }}
+    notificationSettings:
+      receiver: {{ ternary "homelab-alerts-critical" "homelab-alerts-default" (eq (get $labels "severity") "critical") }}
+    condition: threshold
+    data:
+    - refId: query
+      datasourceUid: {{ $.Values.prometheus.uid | quote }}
+      queryType: prometheus
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: {{ $.Values.prometheus.uid | quote }}
+        expr: {{ required (printf "%s is missing a PromQL expression" $rule.alert) $rule.expr | quote }}
+        refId: query
+        instant: true
+        range: false
+    {{- with $rule.logExpr }}
+    - refId: logs
+      datasourceUid: {{ $.Values.loki.uid | quote }}
+      queryType: instant
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        datasource:
+          type: loki
+          uid: {{ $.Values.loki.uid | quote }}
+        expr: {{ . | quote }}
+        queryType: instant
+        refId: logs
+    {{- end }}
+    - refId: prometheus_math
+      datasourceUid: __expr__
+      queryType: math
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        {{- if $rule.logExpr }}
+        expression: ($query > 0) || ($logs > 0)
+        {{- else }}
+        expression: is_number($query) || is_nan($query) || is_inf($query)
+        {{- end }}
+        refId: prometheus_math
+        type: math
+    - refId: threshold
+      datasourceUid: __expr__
+      queryType: threshold
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: prometheus_math
+        refId: threshold
+        type: threshold
+        conditions:
+        - evaluator:
+            type: gt
+            params: [0]
+    {{- end }}
+  {{- end }}
+{{- end }}

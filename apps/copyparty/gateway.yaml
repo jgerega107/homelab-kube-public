@@ -1,0 +1,78 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: copyparty-tls
+spec:
+  secretName: copyparty-tls
+  dnsNames:
+  - share.example.org
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: copyparty
+  annotations:
+    external-dns.kubernetes.io/target: example.org
+spec:
+  parentRef:
+    name: public
+    namespace: kube-system
+  listeners:
+  - name: https
+    hostname: share.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: copyparty-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: copyparty
+  annotations:
+    external-dns.kubernetes.io/cloudflare-proxied: 'false'
+spec:
+  parentRefs:
+  - name: copyparty
+    kind: ListenerSet
+    sectionName: https
+  hostnames:
+  - share.example.org
+  rules:
+  - backendRefs:
+    - name: copyparty-web
+      port: 3923
+    timeouts:
+      request: 0s
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Proto
+          value: https
+        - name: X-Forwarded-Host
+          value: share.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: copyparty-redirect
+  annotations:
+    external-dns.kubernetes.io/controller: ignore
+spec:
+  parentRefs:
+  - name: public
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - share.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301

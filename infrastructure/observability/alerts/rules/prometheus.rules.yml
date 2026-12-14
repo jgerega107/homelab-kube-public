@@ -1,0 +1,10 @@
+groups:
+    - name: prometheus
+      rules:
+          - alert: Metrics Scrape Failed
+            expr: up == 0
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Metrics scrape failed for {{ $labels.job }} at {{ $labels.instance }}"

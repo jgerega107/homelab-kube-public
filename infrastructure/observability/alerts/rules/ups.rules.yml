@@ -1,0 +1,71 @@
+groups:
+    - name: ups
+      rules:
+          - alert: UPS Battery online
+            expr: network_ups_tools_ups_status{flag="OB"} == 1
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "UPS on monitor is running on battery power"
+
+          - alert: UPS Battery discharging
+            expr: max(max_over_time(network_ups_tools_ups_status{flag="DISCHRG"}[2m])) or vector(0)
+            logExpr: >-
+                sum(count_over_time({hostname="monitor", job="systemd-journal", service_name=~"nut-driver@.*\\.service"} |= "OL+DISCHRG" [2m]))
+                or vector(0)
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "The UPS reported battery discharge on monitor"
+
+          - alert: UPS Battery Runtime Low
+            expr: >-
+                network_ups_tools_battery_runtime < 600
+                and ignoring(flag) (network_ups_tools_ups_status{flag=~"OB|DISCHRG"} == 1)
+            for: 1m
+            labels:
+                severity: critical
+            annotations:
+                summary: "UPS on monitor has an estimated {{ $value }} seconds of battery runtime remaining"
+
+          - alert: UPS Battery low
+            expr: network_ups_tools_ups_status{flag="LB"} == 1
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "UPS on monitor reports a low battery"
+
+          - alert: UPS Battery replacement needed
+            expr: network_ups_tools_ups_status{flag="RB"} == 1
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "UPS on monitor reports that its battery needs replacement"
+
+          - alert: UPS Overload
+            expr: network_ups_tools_ups_status{flag="OVER"} == 1
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "UPS on monitor reports an overload"
+
+          - alert: UPS Load reaching critical
+            expr: network_ups_tools_ups_load > 85
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "UPS load on monitor is {{ $value }}% (critical above 85%)"
+
+          - alert: UPS Load warning
+            expr: network_ups_tools_ups_load > 70
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: "UPS load on monitor is {{ $value }}% after 5 minutes above 70%"

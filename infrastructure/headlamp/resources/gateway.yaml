@@ -1,0 +1,66 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: headlamp
+  namespace: headlamp
+spec:
+  parentRef:
+    name: private
+    namespace: kube-system
+  listeners:
+  - name: https
+    hostname: headlamp.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: headlamp-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: headlamp-tls
+  namespace: headlamp
+spec:
+  secretName: headlamp-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - headlamp.internal.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: headlamp
+  namespace: headlamp
+spec:
+  parentRefs:
+  - name: headlamp
+    kind: ListenerSet
+    sectionName: https
+  hostnames:
+  - headlamp.internal.example.org
+  rules:
+  - backendRefs:
+    - name: headlamp
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: headlamp-https-redirect
+  namespace: headlamp
+spec:
+  parentRefs:
+  - name: private
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - headlamp.internal.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301

@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana-alerting
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  sources:
+  - repoURL: oci://ghcr.io/grafana/helm-charts/grafana-operator
+    targetRevision: 5.26.0
+    path: .
+    helm:
+      valuesObject:
+        namespaceScope: true
+        rbac:
+          useClusterRole: false
+        crds:
+          immutable: false
+  - repoURL: https://git.example.org/lab/cluster.git
+    targetRevision: main
+    path: infrastructure/observability/alerts
+  syncPolicy:
+    syncOptions:
+    - ServerSideApply=true

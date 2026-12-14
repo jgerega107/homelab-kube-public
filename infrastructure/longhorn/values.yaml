@@ -1,0 +1,47 @@
+persistence:
+  defaultClass: false
+  defaultClassReplicaCount: 2
+  reclaimPolicy: Retain
+  dataEngine: v1
+
+defaultBackupStore:
+  backupTarget: "nfs://storage-1.example.org:/exports/snapshots/longhorn"
+  pollInterval: 300
+
+defaultSettings:
+  createDefaultDiskLabeledNodes: true
+  defaultDataPath: /var/lib/longhorn
+  orphanResourceAutoDeletion: replica-data
+  orphanResourceAutoDeletionGracePeriod: 86400
+  removeSnapshotsDuringFilesystemTrim: false
+  storageReservedPercentageForDefaultDisk: 30
+  storageMinimalAvailablePercentage: 25
+  storageOverProvisioningPercentage: 100
+  defaultReplicaCount: 2
+  v1DataEngine: true
+  v2DataEngine: false
+
+preUpgradeChecker:
+  jobEnabled: false
+
+service:
+  ui:
+    type: ClusterIP
+ingress:
+  enabled: false
+httproute:
+  enabled: false
+
+annotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9500"
+  prometheus.io/path: /metrics
+networkPolicies:
+  metricsScrapeSources:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: observability
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: alloy
+        app.kubernetes.io/instance: observability

@@ -1,0 +1,18 @@
+groups:
+    - name: longhorn
+      rules:
+          - alert: Longhorn Volume Degraded
+            expr: max by (volume, pvc_namespace, pvc) (longhorn_volume_robustness{state="degraded"}) == 1
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Longhorn volume {{ $labels.volume }} is degraded{{ if $labels.pvc }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}){{ end }}"
+
+          - alert: Longhorn Volume Faulted
+            expr: max by (volume, pvc_namespace, pvc) (longhorn_volume_robustness{state="faulted"}) == 1
+            for: 1m
+            labels:
+                severity: critical
+            annotations:
+                summary: "Longhorn volume {{ $labels.volume }} is faulted{{ if $labels.pvc }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}){{ end }}"

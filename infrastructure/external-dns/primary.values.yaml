@@ -1,0 +1,18 @@
+provider:
+  name: cloudflare
+domainFilters:
+- example.org
+excludeDomains:
+- internal.example.org
+txtOwnerId: homelab-cloudflare
+env:
+- name: CF_API_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: external-dns-cloudflare
+      key: CF_API_TOKEN
+sources:
+- service
+- ingress
+- gateway-httproute
+enableGatewayListenerSets: true

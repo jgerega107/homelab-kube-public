@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: copyparty
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: copyparty
+  template:
+    metadata:
+      labels:
+        app: copyparty
+    spec:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+        - name: ndots
+          value: '1'
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: copyparty
+        image: ghcr.io/9001/copyparty-ac:1.20.29@sha256:3cc53208941692a1b88a32f2b3e2e49923648ea1212a95fa7a4c68a9fdd1d08c
+        command:
+        - python3
+        - -m
+        - copyparty
+        args:
+        - -c
+        - /run/accounts/accounts.conf
+        - -c
+        - /etc/copyparty/users.conf
+        - -c
+        - /etc/copyparty/copyparty.conf
+        env:
+        - name: PYTHONUNBUFFERED
+          value: '1'
+        - name: XDG_CONFIG_HOME
+          value: /state
+        resources:
+          requests:
+            cpu: 50m
+            memory: 384Mi
+          limits:
+            memory: 1Gi
+            ephemeral-storage: 2Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          exec:
+            command:
+            - python3
+            - -c
+            - import socket; socket.create_connection(('127.0.0.1',3923),2).close()
+          timeoutSeconds: 3
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          exec:
+            command:
+            - python3
+            - -c
+            - import socket; socket.create_connection(('127.0.0.1',3923),2).close()
+          timeoutSeconds: 3
+        livenessProbe:
+          exec:
+            command:
+            - python3
+            - -c
+            - import socket; socket.create_connection(('127.0.0.1',3923),2).close()
+          timeoutSeconds: 3
+          periodSeconds: 30
+        volumeMounts:
+        - name: config
+          mountPath: /etc/copyparty
+          readOnly: true
+        - name: share
+          mountPath: /share
+        - name: state
+          mountPath: /state
+        - name: tmp
+          mountPath: /tmp
+        - name: accounts
+          mountPath: /run/accounts
+          readOnly: true
+        ports:
+        - name: http
+          containerPort: 3923
+      volumes:
+      - name: config
+        configMap:
+          name: copyparty-web
+      - name: share
+        persistentVolumeClaim:
+          claimName: share-sftp-tank
+      - name: state
+        emptyDir:
+          sizeLimit: 1Gi
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: accounts
+        secret:
+          secretName: copyparty-accounts
+          defaultMode: 288
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: copyparty-web
+spec:
+  selector:
+    app: copyparty
+  ports:
+  - name: http
+    port: 3923
+    targetPort: http

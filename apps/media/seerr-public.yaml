@@ -1,0 +1,122 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: seerr-public
+  namespace: media
+spec:
+  parentRef:
+    name: public
+    namespace: kube-system
+  listeners:
+  - name: seerr
+    hostname: seerr.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: seerr-public-tls
+  - name: jellyseerr
+    hostname: jellyseerr.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: seerr-public-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: seerr-public-tls
+  namespace: media
+spec:
+  secretName: seerr-public-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - seerr.example.org
+  - jellyseerr.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: seerr
+  namespace: media
+spec:
+  parentRefs:
+  - name: seerr-public
+    kind: ListenerSet
+  hostnames:
+  - seerr.example.org
+  - jellyseerr.example.org
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /robots.txt
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Strict-Transport-Security
+          value: max-age=31536000
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin
+        add:
+        - name: Content-Security-Policy
+          value: upgrade-insecure-requests; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+    backendRefs:
+    - name: public-robots
+      namespace: kube-system
+      port: 8080
+  - backendRefs:
+    - name: seerr
+      port: 5055
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Strict-Transport-Security
+          value: max-age=31536000
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin
+        add:
+        - name: Content-Security-Policy
+          value: upgrade-insecure-requests; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: seerr-https-redirect
+  namespace: media
+spec:
+  parentRefs:
+  - name: public
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - seerr.example.org
+  - jellyseerr.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin

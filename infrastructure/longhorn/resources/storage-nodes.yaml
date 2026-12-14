@@ -1,0 +1,50 @@
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: worker-1
+  namespace: longhorn-system
+spec:
+  allowScheduling: true
+  disks:
+    default-disk-fd0000000000:
+      allowScheduling: true
+      diskDriver: ''
+      diskType: filesystem
+      evictionRequested: false
+      path: /var/lib/longhorn/
+      storageReserved: 16106127360
+      tags: []
+---
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: control-1
+  namespace: longhorn-system
+spec:
+  allowScheduling: false
+  disks:
+    default-disk-fd0000000000:
+      allowScheduling: false
+      diskDriver: ''
+      diskType: filesystem
+      evictionRequested: false
+      path: /var/lib/longhorn/
+      storageReserved: 16106127360
+      tags: []
+---
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: storage-1
+  namespace: longhorn-system
+spec:
+  allowScheduling: true
+  disks:
+    default-disk-fd0000000000:
+      allowScheduling: true
+      diskDriver: ''
+      diskType: filesystem
+      evictionRequested: false
+      path: /var/lib/longhorn/
+      storageReserved: 16106127360
+      tags: []

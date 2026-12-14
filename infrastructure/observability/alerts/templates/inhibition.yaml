@@ -1,0 +1,36 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaManifest
+metadata:
+  name: node-unresponsive-inhibition
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  template:
+    apiVersion: notifications.alerting.grafana.app/v1beta1
+    kind: InhibitionRule
+    metadata:
+      name: homelab-node-unresponsive
+      namespace: default
+    spec:
+      source_matchers:
+      - label: grafana_folder
+        type: "="
+        value: {{ .Values.grafana.folder | quote }}
+      - label: alertname
+        type: "="
+        value: Node Unresponsive
+      - label: node
+        type: "!="
+        value: ""
+      target_matchers:
+      - label: grafana_folder
+        type: "="
+        value: {{ .Values.grafana.folder | quote }}
+      - label: alertname
+        type: "!="
+        value: Node Unresponsive
+      equal:
+      - node

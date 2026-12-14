@@ -1,0 +1,61 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: rke2-cilium
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    kubeProxyReplacement: true
+    k8sServiceHost: localhost
+    k8sServicePort: '6443'
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+        maxSurge: 0
+    minReadySeconds: 15
+    readinessProbe:
+      periodSeconds: 5
+    terminationGracePeriodSeconds: 10
+    k8sClientRateLimit:
+      qps: 20
+      burst: 40
+    prometheus:
+      enabled: true
+    operator:
+      prometheus:
+        enabled: true
+    hubble:
+      enabled: true
+      relay:
+        enabled: true
+      ui:
+        enabled: true
+    encryption:
+      enabled: true
+      type: wireguard
+    envoy:
+      updateStrategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 1
+          maxSurge: 0
+      minReadySeconds: 15
+      readinessProbe:
+        periodSeconds: 5
+      terminationGracePeriodSeconds: 10
+      prometheus:
+        enabled: true
+      podAnnotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '9964'
+        prometheus.io/path: /metrics
+      enabled: true
+      streamIdleTimeoutDurationSeconds: 3600
+    gatewayAPI:
+      enabled: true
+    l2announcements:
+      enabled: true
+      leaseDuration: 5s
+      leaseRenewDeadline: 3s
+      leaseRetryPeriod: 1s

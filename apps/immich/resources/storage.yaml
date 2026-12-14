@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-library
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: immich
+    name: library
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/library/immich
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: library
+  namespace: immich
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: immich-library
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-import-a
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: immich
+    name: import-a
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/library/import-a
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: import-a
+  namespace: immich
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: immich-import-a
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-import-b
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef:
+    namespace: immich
+    name: import-b
+  mountOptions:
+  - hard
+  nfs:
+    server: storage-1.example.org
+    path: /exports/library/import-b
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: import-b
+  namespace: immich
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: ''
+  volumeName: immich-import-b
+  resources:
+    requests:
+      storage: 1Ti
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-longhorn
+  namespace: immich
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi

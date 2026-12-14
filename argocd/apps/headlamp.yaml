@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: headlamp
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: headlamp
+  sources:
+  - repoURL: https://kubernetes-sigs.github.io/headlamp/
+    chart: headlamp
+    targetRevision: 0.46.0
+    helm:
+      valueFiles:
+      - $values/infrastructure/headlamp/values.yaml
+  - repoURL: https://git.example.org/lab/cluster.git
+    targetRevision: main
+    ref: values
+    path: infrastructure/headlamp/resources
+  syncPolicy:
+    syncOptions:
+    - CreateNamespace=true

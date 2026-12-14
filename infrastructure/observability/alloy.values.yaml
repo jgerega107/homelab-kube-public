@@ -1,0 +1,289 @@
+alloy:
+  alloy:
+    storagePath: /var/lib/alloy
+    extraEnv:
+    - name: DBUS_SYSTEM_BUS_ADDRESS
+      value: unix:path=/host/run/dbus/system_bus_socket
+    mounts:
+      varlog: true
+      extra:
+      - name: host-root
+        mountPath: /host
+        readOnly: true
+        mountPropagation: HostToContainer
+      - name: host-run-log
+        mountPath: /run/log
+        readOnly: true
+      - name: host-machine-id
+        mountPath: /etc/machine-id
+        readOnly: true
+      - name: alloy-data
+        mountPath: /var/lib/alloy
+    configMap:
+      content: |
+        prometheus.remote_write "monitor" {
+          endpoint {
+            url = "http://monitor.example.org:9090/api/v1/write"
+          }
+          external_labels = {
+            node    = sys.env("HOSTNAME"),
+          }
+        }
+
+        prometheus.exporter.unix "node" {
+          rootfs_path    = "/host"
+          procfs_path    = "/host/proc"
+          sysfs_path    = "/host/sys"
+          udev_data_path = "/host/run/udev/data"
+          enable_collectors = ["systemd", "mountstats"]
+          filesystem {
+            mount_points_exclude = "^/(dev|proc|sys|run|var|boot)($|/)"
+          }
+          netdev {
+            device_exclude = "^lx.*"
+          }
+          netclass {
+            ignored_devices = "^lx.*"
+          }
+        }
+
+        prometheus.scrape "node" {
+          targets    = prometheus.exporter.unix.node.targets
+          job_name   = "node-exporter"
+          forward_to = [prometheus.remote_write.monitor.receiver]
+        }
+
+        discovery.kubernetes "node" {
+          role = "node"
+          selectors {
+            role  = "node"
+            field = "metadata.name=" + sys.env("HOSTNAME")
+          }
+        }
+
+        discovery.relabel "cadvisor" {
+          targets = discovery.kubernetes.node.targets
+          rule {
+            source_labels = ["__meta_kubernetes_node_name"]
+            target_label  = "instance"
+          }
+        }
+
+        prometheus.scrape "cadvisor" {
+          targets           = discovery.relabel.cadvisor.output
+          job_name          = "cadvisor"
+          scheme            = "https"
+          metrics_path      = "/metrics/cadvisor"
+          bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+          tls_config {
+            ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+          }
+          forward_to = [prometheus.remote_write.monitor.receiver]
+        }
+
+        prometheus.exporter.self "alloy" {}
+
+        prometheus.scrape "alloy" {
+          targets    = prometheus.exporter.self.alloy.targets
+          job_name   = "alloy"
+          forward_to = [prometheus.remote_write.monitor.receiver]
+        }
+
+        loki.write "monitor" {
+          endpoint {
+            url = "http://monitor.example.org:3100/loki/api/v1/push"
+          }
+          external_labels = {
+            node    = sys.env("HOSTNAME"),
+          }
+        }
+
+        discovery.kubernetes "pods" {
+          role = "pod"
+          selectors {
+            role  = "pod"
+            field = "spec.nodeName=" + sys.env("HOSTNAME")
+          }
+        }
+
+        discovery.relabel "annotated_pods" {
+          targets = discovery.kubernetes.pods.targets
+          rule {
+            source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+            regex         = "true"
+            action        = "keep"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_phase"]
+            regex         = "Running"
+            action        = "keep"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_init"]
+            regex         = "true"
+            action        = "drop"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_port_protocol"]
+            regex         = "TCP"
+            action        = "keep"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_port"]
+            regex         = "[0-9]+"
+            action        = "keep"
+          }
+          // Select the declared port instead of rewriting every container target.
+          rule {
+            source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_port"]
+            target_label  = "__meta_kubernetes_pod_container_port_number"
+            action        = "keepequal"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
+            regex         = "(.+)"
+            target_label  = "__metrics_path__"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scheme"]
+            regex         = "(https?)"
+            target_label  = "__scheme__"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label  = "namespace"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label  = "pod"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_name"]
+            target_label  = "container"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_name"]
+            separator     = "/"
+            target_label  = "job"
+          }
+        }
+
+        prometheus.scrape "annotated_pods" {
+          // Preserve exporter labels, especially kube-state-metrics object identities.
+          honor_labels = true
+          targets    = discovery.relabel.annotated_pods.output
+          forward_to = [prometheus.remote_write.monitor.receiver]
+        }
+
+        discovery.relabel "pod_logs" {
+          targets = discovery.kubernetes.pods.targets
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label  = "namespace"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label  = "pod"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_name"]
+            target_label  = "container"
+          }
+          rule {
+            target_label = "job"
+            replacement  = "kubernetes/pods"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+            separator     = "/"
+            target_label  = "__path__"
+            replacement   = "/var/log/pods/*$1/*.log"
+          }
+        }
+
+        loki.source.file "pods" {
+          targets    = discovery.relabel.pod_logs.output
+          forward_to = [loki.process.pods.receiver]
+          file_match {
+            enabled = true
+          }
+        }
+
+        loki.process "pods" {
+          stage.cri {}
+          stage.match {
+            selector = "{namespace=\"kube-system\",container=\"cilium-envoy\"}"
+            stage.json {
+              expressions = {
+                request_authority = "authority",
+                // Access records have no native severity; diagnostics lack response_code.
+                request_level = "to_number(response_code) != `null` && (to_number(response_code) == `0` && 'error' || to_number(response_code) >= `500` && 'error' || to_number(response_code) >= `400` && 'warn' || 'info') || `null`",
+              }
+            }
+            stage.regex {
+              source     = "request_authority"
+              expression = "^(?P<request_host>[^:]+)(?::[0-9]+)?$"
+            }
+            stage.labels {
+              values = {
+                request_host = "",
+                level = "request_level",
+              }
+            }
+          }
+          forward_to = [loki.write.monitor.receiver]
+        }
+
+        loki.relabel "journal" {
+          forward_to = []
+          rule {
+            source_labels = ["__journal__systemd_unit"]
+            target_label  = "unit"
+          }
+          rule {
+            source_labels = ["__journal_priority_keyword"]
+            target_label  = "level"
+          }
+        }
+
+        loki.source.journal "system" {
+          relabel_rules = loki.relabel.journal.rules
+          labels        = {job = "systemd-journal"}
+          forward_to    = [loki.write.monitor.receiver]
+        }
+  controller:
+    hostNetwork: true
+    dnsPolicy: ClusterFirstWithHostNet
+    tolerations:
+    - operator: Exists
+    volumes:
+      extra:
+      - name: host-root
+        hostPath:
+          path: /
+          type: Directory
+      - name: host-run-log
+        hostPath:
+          path: /run/log
+          type: Directory
+      - name: host-machine-id
+        hostPath:
+          path: /etc/machine-id
+          type: File
+      - name: alloy-data
+        hostPath:
+          path: /var/lib/alloy
+          type: DirectoryOrCreate
+  rbac:
+    rules:
+    - apiGroups: [""]
+      resources: ["pods"]
+      verbs: ["get", "list", "watch"]
+    clusterRules:
+    - apiGroups: [""]
+      resources: ["nodes"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: [""]
+      resources: ["nodes/metrics"]
+      verbs: ["get"]
+  fullnameOverride: alloy

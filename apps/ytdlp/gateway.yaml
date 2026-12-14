@@ -1,0 +1,66 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: ytdlp
+  namespace: ytdlp
+spec:
+  parentRef:
+    name: private
+    namespace: kube-system
+  listeners:
+  - name: ytdlp
+    hostname: ytdlp.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: ytdlp-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ytdlp-tls
+  namespace: ytdlp
+spec:
+  secretName: ytdlp-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - ytdlp.internal.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ytdlp
+  namespace: ytdlp
+spec:
+  parentRefs:
+  - name: ytdlp
+    kind: ListenerSet
+    sectionName: ytdlp
+  hostnames:
+  - ytdlp.internal.example.org
+  rules:
+  - backendRefs:
+    - name: ytdlp
+      port: 8081
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ytdlp-https-redirect
+  namespace: ytdlp
+spec:
+  parentRefs:
+  - name: private
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - ytdlp.internal.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301

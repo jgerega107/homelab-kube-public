@@ -1,0 +1,63 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: Grafana
+metadata:
+  name: external-grafana
+  labels:
+    grafana-instance: homelab-monitor
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  external:
+    url: {{ .Values.grafana.url | quote }}
+    apiKey:
+      name: {{ .Values.grafana.tokenSecret | quote }}
+      key: token
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: homelab-alerts
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  uid: homelab-alerts
+  title: {{ .Values.grafana.folder | quote }}
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: homelab-alerts-prometheus
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  uid: {{ .Values.prometheus.uid | quote }}
+  datasource:
+    name: Prometheus
+    type: prometheus
+    access: proxy
+    url: {{ .Values.prometheus.url | quote }}
+    jsonData:
+      timeInterval: 60s
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: loki
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana-instance: homelab-monitor
+  uid: {{ .Values.loki.uid | quote }}
+  datasource:
+    name: Loki
+    type: loki
+    access: proxy
+    url: {{ .Values.loki.url | quote }}

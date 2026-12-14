@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- https://github.com/kubernetes-sigs/node-feature-discovery/deployment/overlays/default?ref=v0.20.1
+- intel-gpu-rule.yaml
+
+patches:
+- target:
+    group: apps
+    version: v1
+    kind: Deployment|DaemonSet
+    name: nfd-(master|worker|gc)
+  patch: |-
+    - op: add
+      path: /spec/template/metadata/annotations
+      value:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics

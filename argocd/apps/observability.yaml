@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  source:
+    repoURL: https://git.example.org/lab/cluster.git
+    targetRevision: main
+    path: infrastructure/observability
+    helm:
+      releaseName: observability
+      valueFiles:
+      - alloy.values.yaml
+      - kube-state-metrics.values.yaml
+      - smartctl-exporter.values.yaml
+  syncPolicy:
+    syncOptions:
+    - CreateNamespace=true

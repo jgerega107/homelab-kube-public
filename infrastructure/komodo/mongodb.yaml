@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: komodo-mongodb
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: komodo-mongodb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: komodo-mongodb
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: mongodb
+        image: docker.io/library/mongo:8.0.40@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
+        args: [mongod, --wiredTigerCacheSizeGB, '0.25']
+        env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          value: admin
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: komodo-credentials
+              key: mongo-root-password
+        - name: KOMODO_DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: komodo-credentials
+              key: mongo-password
+        ports:
+        - name: mongo
+          containerPort: 27017
+        startupProbe:
+          tcpSocket:
+            port: mongo
+          periodSeconds: 5
+          failureThreshold: 24
+        readinessProbe:
+          tcpSocket:
+            port: mongo
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: data
+          mountPath: /data/db
+        - name: init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: komodo-mongodb
+      - name: init
+        configMap:
+          name: komodo-mongodb-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: komodo-mongodb
+spec:
+  selector:
+    app.kubernetes.io/name: komodo-mongodb
+  ports:
+  - name: mongo
+    port: 27017
+    targetPort: mongo

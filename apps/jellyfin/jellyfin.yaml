@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: jellyfin
+    spec:
+      serviceAccountName: jellyfin-transcoding
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - worker-1
+                - storage-1
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - worker-1
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+        - 992
+      initContainers:
+      - name: configure-transcoding
+        image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+        command: [python3, /scripts/configure-transcoding.py]
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: transcoding-config
+          mountPath: /scripts
+          readOnly: true
+        - name: node-api-credentials
+          mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+          readOnly: true
+      containers:
+      - name: jellyfin
+        image: ghcr.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+        env:
+        - name: TZ
+          value: UTC
+        - name: JELLYFIN_PublishedServerUrl
+          value: https://jellyfin.example.org
+        - name: JELLYFIN_CACHE_DIR
+          value: /config/cache
+        ports:
+        - name: http
+          containerPort: 8096
+        securityContext:
+          privileged: true
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: local-cache
+          mountPath: /config/cache
+        - name: transcodes
+          mountPath: /config/data/transcodes
+        - name: dri
+          mountPath: /dev/dri
+        - name: backups
+          mountPath: /data/backups
+          readOnly: true
+        - name: media
+          mountPath: /data/media
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: config-longhorn
+      - name: local-cache
+        emptyDir: {}
+      - name: transcodes
+        emptyDir: {}
+      - name: transcoding-config
+        configMap:
+          name: jellyfin-transcoding
+      - name: dri
+        hostPath:
+          path: /dev/dri
+          type: DirectoryOrCreate
+      - name: node-api-credentials
+        projected:
+          sources:
+          - serviceAccountToken:
+              path: token
+              expirationSeconds: 600
+          - configMap:
+              name: kube-root-ca.crt
+              items:
+              - key: ca.crt
+                path: ca.crt
+      - name: backups
+        persistentVolumeClaim:
+          claimName: backups
+      - name: media
+        persistentVolumeClaim:
+          claimName: media
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+spec:
+  selector:
+    app.kubernetes.io/name: jellyfin
+  ports:
+  - name: http
+    port: 8096

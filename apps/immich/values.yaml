@@ -1,0 +1,107 @@
+controllers:
+  main:
+    containers:
+      main:
+        image:
+          tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+        env:
+          TZ: UTC
+immich:
+  persistence:
+    library:
+      existingClaim: library
+valkey:
+  enabled: true
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: docker.io/valkey/valkey
+            tag: 9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+server:
+  defaultPodOptions:
+    automountServiceAccountToken: false
+    dnsConfig: &id001
+      options:
+      - name: ndots
+        value: '1'
+    nodeSelector: &id002
+      intel.feature.node.kubernetes.io/arc-a380: 'true'
+    securityContext: &id003
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      supplementalGroups:
+      - 992
+    annotations:
+      prometheus.io/scrape: 'true'
+      prometheus.io/port: '8081'
+      prometheus.io/path: /metrics
+  controllers:
+    main:
+      strategy: Recreate
+      containers:
+        main:
+          env:
+            DB_HOSTNAME: immich-database
+            DB_DATABASE_NAME: immich
+            DB_USERNAME:
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db-credentials
+                  key: username
+            DB_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db-credentials
+                  key: password
+            DB_VECTOR_EXTENSION: vectorchord
+            IMMICH_HOST: 0.0.0.0
+            IMMICH_TELEMETRY_INCLUDE: all
+          resources:
+            limits:
+              gpu.intel.com/i915: 1
+          ports:
+          - name: http
+            containerPort: 2283
+          - name: metrics-api
+            containerPort: 8081
+  service:
+    main:
+      ports:
+        metrics-api:
+          enabled: true
+          port: 8081
+          targetPort: metrics-api
+          protocol: HTTP
+  persistence:
+    import-a:
+      enabled: true
+      existingClaim: import-a
+      globalMounts:
+      - path: /mnt/import-a
+    import-b:
+      enabled: true
+      existingClaim: import-b
+      globalMounts:
+      - path: /mnt/import-b
+machine-learning:
+  defaultPodOptions:
+    automountServiceAccountToken: false
+    dnsConfig: *id001
+    nodeSelector: *id002
+    securityContext: *id003
+  controllers:
+    main:
+      strategy: Recreate
+      containers:
+        main:
+          env:
+            MACHINE_LEARNING_MODEL_REVISION: v2
+          image:
+            tag: v3.4.1-openvino@sha256:97f60b06c5938c326d3ba416bcf24bc94d233f34554c05f3b76336f98ffd5ea9
+          resources:
+            limits:
+              gpu.intel.com/i915: 1

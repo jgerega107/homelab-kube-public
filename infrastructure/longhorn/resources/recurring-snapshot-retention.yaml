@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: snapshot-retention-weekly
+  namespace: longhorn-system
+spec:
+  cron: "0 9 * * 3"
+  task: snapshot-delete
+  groups:
+  - default
+  retentionPolicy: count-based
+  retain: 3
+  concurrency: 1
+  labels: {}

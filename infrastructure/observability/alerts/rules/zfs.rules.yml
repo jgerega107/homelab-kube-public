@@ -1,0 +1,74 @@
+groups:
+  - name: zfs
+    rules:
+      - alert: ZFS pool degraded
+        expr: node_zfs_zpool_state{state="degraded"} == 1
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is degraded"
+
+      - alert: ZFS pool faulted
+        expr: node_zfs_zpool_state{state="faulted"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is faulted"
+
+      - alert: ZFS pool offline
+        expr: node_zfs_zpool_state{state="offline"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is offline"
+
+      - alert: ZFS pool removed
+        expr: node_zfs_zpool_state{state="removed"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is removed"
+
+      - alert: ZFS pool suspended
+        expr: node_zfs_zpool_state{state="suspended"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is suspended"
+
+      - alert: ZFS pool unavailable
+        expr: node_zfs_zpool_state{state="unavail"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is unavailable"
+
+      - alert: ZFS pool not mounted
+        expr: absent(node_filesystem_size_bytes{instance="storage-1",mountpoint="/exports"})
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus has no ZFS mount metric for {{ $labels.mountpoint }} on {{ $labels.instance }}"
+
+      - alert: Storage backup drive not mounted
+        expr: absent(node_filesystem_size_bytes{instance="storage-1",mountpoint="/backup-volume"})
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus has no backup mount metric for {{ $labels.mountpoint }} on {{ $labels.instance }}"
+
+      - alert: Remote backup drive not mounted
+        expr: absent(node_filesystem_size_bytes{instance="backup", mountpoint="/backup-volume"})
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus has no backup mount metric for {{ $labels.mountpoint }} on {{ $labels.instance }}. Check the mount and its metrics exporter."

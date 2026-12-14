@@ -1,0 +1,15 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: copyparty
+spec:
+  endpointSelector:
+    matchLabels:
+      app: copyparty
+  ingress:
+  - fromEntities:
+    - ingress
+    toPorts:
+    - ports:
+      - port: '3923'
+        protocol: TCP

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- rke2-cilium-config.yaml
+- ingress-ip-pool.yaml
+- ingress-l2-policy.yaml
+- public-gateway-class.yaml
+- public-gateway.yaml
+- private-gateway-class.yaml
+- private-gateway.yaml
+- hubble-gateway.yaml
+- gateway-controller-rbac.yaml
+- public-robots.yaml

@@ -1,0 +1,114 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: immich
+  namespace: immich
+spec:
+  parentRef:
+    name: public
+    namespace: kube-system
+  listeners:
+  - name: immich
+    hostname: immich.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: immich-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: immich-tls
+  namespace: immich
+spec:
+  secretName: immich-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - immich.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: immich
+  namespace: immich
+spec:
+  parentRefs:
+  - name: immich
+    kind: ListenerSet
+  hostnames:
+  - immich.example.org
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /robots.txt
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Strict-Transport-Security
+          value: max-age=31536000
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin
+        add:
+        - name: Content-Security-Policy
+          value: upgrade-insecure-requests; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+    backendRefs:
+    - name: public-robots
+      namespace: kube-system
+      port: 8080
+  - timeouts:
+      request: 0s
+    backendRefs:
+    - name: immich-server
+      port: 2283
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Strict-Transport-Security
+          value: max-age=31536000
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin
+        add:
+        - name: Content-Security-Policy
+          value: upgrade-insecure-requests; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: immich-https-redirect
+  namespace: immich
+spec:
+  parentRefs:
+  - name: public
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - immich.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+        - name: X-Content-Type-Options
+          value: nosniff
+        - name: Referrer-Policy
+          value: strict-origin-when-cross-origin

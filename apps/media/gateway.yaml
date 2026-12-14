@@ -1,0 +1,170 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: media
+  namespace: media
+spec:
+  parentRef:
+    name: private
+    namespace: kube-system
+  listeners:
+  - name: qbt
+    hostname: qbt.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: media-tls
+  - name: prowlarr
+    hostname: prowlarr.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: media-tls
+  - name: radarr
+    hostname: radarr.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: media-tls
+  - name: sonarr
+    hostname: sonarr.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: media-tls
+  - name: profilarr
+    hostname: profilarr.internal.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: media-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: media-tls
+  namespace: media
+spec:
+  secretName: media-tls
+  issuerRef:
+    name: letsencrypt-cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+  - qbt.internal.example.org
+  - prowlarr.internal.example.org
+  - radarr.internal.example.org
+  - sonarr.internal.example.org
+  - profilarr.internal.example.org
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: qbt
+  namespace: media
+spec:
+  parentRefs:
+  - name: media
+    kind: ListenerSet
+    sectionName: qbt
+  hostnames:
+  - qbt.internal.example.org
+  rules:
+  - backendRefs:
+    - name: qbt
+      port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: prowlarr
+  namespace: media
+spec:
+  parentRefs:
+  - name: media
+    kind: ListenerSet
+    sectionName: prowlarr
+  hostnames:
+  - prowlarr.internal.example.org
+  rules:
+  - backendRefs:
+    - name: prowlarr
+      port: 9696
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: radarr
+  namespace: media
+spec:
+  parentRefs:
+  - name: media
+    kind: ListenerSet
+    sectionName: radarr
+  hostnames:
+  - radarr.internal.example.org
+  rules:
+  - backendRefs:
+    - name: radarr
+      port: 7878
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr
+  namespace: media
+spec:
+  parentRefs:
+  - name: media
+    kind: ListenerSet
+    sectionName: sonarr
+  hostnames:
+  - sonarr.internal.example.org
+  rules:
+  - backendRefs:
+    - name: sonarr
+      port: 8989
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: profilarr
+  namespace: media
+spec:
+  parentRefs:
+  - name: media
+    kind: ListenerSet
+    sectionName: profilarr
+  hostnames:
+  - profilarr.internal.example.org
+  rules:
+  - backendRefs:
+    - name: profilarr
+      port: 6868
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: media-https-redirect
+  namespace: media
+spec:
+  parentRefs:
+  - name: private
+    namespace: kube-system
+    sectionName: http
+  hostnames:
+  - qbt.internal.example.org
+  - prowlarr.internal.example.org
+  - radarr.internal.example.org
+  - sonarr.internal.example.org
+  - profilarr.internal.example.org
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301

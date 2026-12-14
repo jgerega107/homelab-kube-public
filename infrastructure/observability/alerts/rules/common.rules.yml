@@ -1,0 +1,58 @@
+groups:
+    - name: nodeexporter
+      rules:
+          - alert: Sensor temperature high
+            expr: node_hwmon_temp_celsius > 90
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Sensor {{ $labels.chip }}/{{ $labels.sensor }} on {{ $labels.instance }} is at {{ $value }} °C after 5 minutes above 90 °C"
+
+          - alert: System OutOfMemoryKill
+            expr: increase(node_vmstat_oom_kill[5m]) > 0
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "{{ $labels.instance }} has experienced an OOM kill."
+
+          - alert: Filesystem space 90% filled
+            expr: ((node_filesystem_avail_bytes * 100) / node_filesystem_size_bytes) < 10
+            for: 1m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Filesystem {{ $labels.mountpoint }} ({{ $labels.device }}) on {{ $labels.instance }} has less than 10% of capacity available"
+
+          - alert: Filesystem full
+            expr: ((node_filesystem_avail_bytes * 100) / node_filesystem_size_bytes) < 2
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "Filesystem {{ $labels.mountpoint }} ({{ $labels.device }}) on {{ $labels.instance }} has less than 2% of capacity available"
+
+          - alert: Correctable EDAC Errors
+            expr: (increase(node_edac_correctable_errors_total[5m]) > 0)
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Memory controller {{ $labels.controller }} on {{ $labels.instance }} reported correctable EDAC errors in the past 5 minutes"
+
+          - alert: Uncorrectable EDAC Errors
+            expr: (increase(node_edac_uncorrectable_errors_total[5m]) > 0)
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "Memory controller {{ $labels.controller }} on {{ $labels.instance }} reported uncorrectable EDAC errors in the past 5 minutes"
+
+          - alert: Slow interface link speed
+            expr: (node_network_speed_bytes{device!~"docker0|br.*|veth.*|tailscale.*|vnet.*"} < 125000000) and (node_network_speed_bytes{device!~"docker0|br.*|veth.*|tailscale.*|vnet.*"} > 0)
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "{{ $labels.instance }}'s interface {{ $labels.device }} is running at less than 1 Gbps link speed"

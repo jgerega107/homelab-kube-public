@@ -1,0 +1,34 @@
+groups:
+    - name: raid
+      rules:
+          - alert: RAID array checking
+            expr: node_md_state{state="check"} == 1
+            for: 0m
+            labels:
+                severity: info
+            annotations:
+                summary: "{{ $labels.instance }} RAID array /dev/{{ $labels.device }} is checking"
+
+          - alert: RAID array inactive
+            expr: node_md_state{state="inactive"} == 1
+            for: 0m
+            labels:
+                severity: critical
+            annotations:
+                summary: "{{ $labels.instance }} RAID array /dev/{{ $labels.device }} is inactive"
+
+          - alert: RAID array recovering
+            expr: node_md_state{state="recovering"} == 1
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "{{ $labels.instance }} RAID array /dev/{{ $labels.device }} is recovering"
+
+          - alert: RAID array resyncing
+            expr: node_md_state{state="resync"} == 1
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: "{{ $labels.instance }} RAID array /dev/{{ $labels.device }} is resyncing"

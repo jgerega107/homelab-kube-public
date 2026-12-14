@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: byparr
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: byparr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: byparr
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: byparr
+        image: ghcr.io/thephaseless/byparr:3.1.1@sha256:c66fa161187b8fa527bfad7eefa2647ea1c553f77df68cbffd6fe83366d1787b
+        env:
+        - name: TZ
+          value: UTC
+        ports:
+        - name: http
+          containerPort: 8191
+        readinessProbe:
+          httpGet:
+            path: /docs
+            port: http
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm
+      volumes:
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flaresolverr
+  namespace: media
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: byparr
+  ports:
+  - name: http
+    port: 8191
+    targetPort: http
