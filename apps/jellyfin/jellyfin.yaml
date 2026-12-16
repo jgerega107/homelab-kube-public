@@ -44,7 +44,7 @@ spec:
         - 992
       initContainers:
       - name: configure-transcoding
-        image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+        image: python:3.13-alpine@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56
         command: [python3, /scripts/configure-transcoding.py]
         env:
         - name: NODE_NAME
