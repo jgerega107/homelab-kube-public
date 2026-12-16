@@ -16,6 +16,7 @@ spec:
     path: .
     helm:
       releaseName: immich
+      skipSchemaValidation: true
       valueFiles:
       - $values/apps/immich/values.yaml
   - repoURL: https://git.example.org/lab/cluster.git
