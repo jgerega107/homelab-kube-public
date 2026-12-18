@@ -3,8 +3,9 @@ controllers:
     containers:
       main:
         image:
-          tag: v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+          tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
         env:
+          IMMICH_MACHINE_LEARNING_URL: null
           TZ: UTC
 immich:
   persistence:
@@ -42,9 +43,12 @@ server:
   controllers:
     main:
       strategy: Recreate
+      annotations:
+        argocd.argoproj.io/sync-wave: '1'
       containers:
         main:
           env:
+            IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
             DB_HOSTNAME: immich-database
             DB_DATABASE_NAME: immich
             DB_USERNAME:
@@ -60,6 +64,10 @@ server:
             DB_VECTOR_EXTENSION: vectorchord
             IMMICH_HOST: 0.0.0.0
             IMMICH_TELEMETRY_INCLUDE: all
+          probes:
+            startup:
+              spec:
+                failureThreshold: 180
           resources:
             limits:
               gpu.intel.com/i915: 1
@@ -77,6 +85,11 @@ server:
           targetPort: metrics-api
           protocol: HTTP
   persistence:
+    cache:
+      enabled: true
+      type: emptyDir
+      globalMounts:
+      - path: /cache
     import-a:
       enabled: true
       existingClaim: import-a
@@ -98,10 +111,8 @@ machine-learning:
       strategy: Recreate
       containers:
         main:
-          env:
-            MACHINE_LEARNING_MODEL_REVISION: v2
           image:
-            tag: v3.4.3-openvino@sha256:6f28fddebf819cd1f3e205773789459a622fdfdb2e3d0a76677c7fc26ba1d62e
+            tag: v4.0.0-openvino@sha256:14709dda5c57c34d3537eb21c21d4741e22835c5d385d131094097dc4307d75c
           resources:
             limits:
               gpu.intel.com/i915: 1
