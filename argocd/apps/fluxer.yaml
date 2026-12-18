@@ -10,7 +10,7 @@ spec:
     namespace: fluxer
   sources:
   - repoURL: oci://ghcr.io/fluxerapp/charts/fluxer
-    targetRevision: '2026.1215.203449'
+    targetRevision: '2026.1218.34340'
     path: .
     helm:
       releaseName: fluxer
