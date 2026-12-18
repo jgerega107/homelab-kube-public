@@ -21,6 +21,10 @@ metadata:
   name: homeassistant-tls
 spec:
   secretName: homeassistant-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer

@@ -23,6 +23,10 @@ metadata:
   namespace: ytdlp
 spec:
   secretName: ytdlp-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer

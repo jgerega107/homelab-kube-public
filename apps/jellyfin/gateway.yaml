@@ -30,6 +30,10 @@ metadata:
   namespace: jellyfin
 spec:
   secretName: jellyfin-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer

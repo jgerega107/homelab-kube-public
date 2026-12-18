@@ -23,6 +23,10 @@ metadata:
   namespace: immich
 spec:
   secretName: immich-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer

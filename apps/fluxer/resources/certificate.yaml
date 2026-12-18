@@ -4,6 +4,10 @@ metadata:
   name: fluxer-tls
 spec:
   secretName: fluxer-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   dnsNames:
   - chat.example.org
   issuerRef:

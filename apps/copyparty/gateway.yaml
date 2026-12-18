@@ -4,6 +4,10 @@ metadata:
   name: copyparty-tls
 spec:
   secretName: copyparty-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   dnsNames:
   - share.example.org
   issuerRef:

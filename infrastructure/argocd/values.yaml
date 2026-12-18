@@ -7,6 +7,10 @@ server:
     prometheus.io/path: /metrics
   certificate:
     enabled: true
+    privateKey:
+      algorithm: ECDSA
+      size: 384
+      rotationPolicy: Always
     issuer:
       kind: ClusterIssuer
       name: letsencrypt-cloudflare

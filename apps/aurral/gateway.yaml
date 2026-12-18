@@ -21,6 +21,10 @@ metadata:
   name: aurral-tls
 spec:
   secretName: aurral-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: letsencrypt-cloudflare
     kind: ClusterIssuer
