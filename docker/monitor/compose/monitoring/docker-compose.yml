@@ -1,6 +1,6 @@
 services:
     grafana:
-        image: grafana/grafana@sha256:d9396b0512fbc30b7512e230982ca9be6462c4db0da3fa541da7f8b346ac82e2
+        image: grafana/grafana@sha256:71d6021847b5a4699e9cc1559a90325e978189fff475cd5008d8e7be248dfe91
         x-image-update-tag: latest-slim
         volumes:
             - /srv/example/grafana/data:/var/lib/grafana
@@ -56,7 +56,7 @@ services:
         restart: unless-stopped
     unifi-poller:
         restart: always
-        image: ghcr.io/unpoller/unpoller@sha256:ff716175e63256e8af7782919e6f7ca0dbf2872080f91825c09149ec12e5bce2
+        image: ghcr.io/unpoller/unpoller@sha256:33952451bbf8de4d672cd1970e2e782d0d7a71adadcb87224298fe149bf57dc7
         x-image-update-tag: latest
         environment:
             - UP_INFLUXDB_DISABLE=true
