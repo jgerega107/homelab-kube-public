@@ -6,7 +6,8 @@ metadata:
 spec:
   gatewayClassName: private
   addresses:
-  - value: 192.0.2.10
+  - type: IPAddress
+    value: 192.0.2.10
   infrastructure:
     labels:
       homelab.example.org/lan-vip: 'true'
@@ -21,6 +22,7 @@ spec:
           - arcane
           - argocd
           - headlamp
+          - hermes
           - jellyfin
           - kube-system
           - longhorn-system
@@ -41,6 +43,7 @@ spec:
             - arcane
             - argocd
             - headlamp
+            - hermes
             - jellyfin
             - kube-system
             - longhorn-system
