@@ -18,7 +18,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: qbt
-        image: lscr.io/linuxserver/qbittorrent:latest@sha256:af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e
+        image: lscr.io/linuxserver/qbittorrent:latest@sha256:5f60c84225b8798b5e5d80773b5f9788858062ae925984be76718bea912f32a7
         env:
         - name: TZ
           value: UTC
@@ -67,7 +67,7 @@ spec:
         - 127.0.0.1
       initContainers:
       - name: gluetun
-        image: qmcgaw/gluetun:latest@sha256:d050761dc637462336d2eaf1e3e1b3edbe14f6c7c027236e9fa6d4d68d882591
+        image: qmcgaw/gluetun:latest@sha256:b404f9f1f56d4b53138615cba5b880434e4187f2cb4d1b64276a3e11b08fd12f
         restartPolicy: Always
         securityContext:
           privileged: true
