@@ -9,6 +9,7 @@ defaultBackupStore:
   pollInterval: 300
 
 defaultSettings:
+  concurrentAutomaticEngineUpgradePerNodeLimit: 3
   createDefaultDiskLabeledNodes: true
   defaultDataPath: /var/lib/longhorn
   orphanResourceAutoDeletion: replica-data
