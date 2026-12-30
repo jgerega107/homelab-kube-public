@@ -67,7 +67,7 @@ spec:
         - 127.0.0.1
       initContainers:
       - name: gluetun
-        image: qmcgaw/gluetun:latest@sha256:c82194893755302d2c4207e8a1a78a465eda14ca905e840b67b52bd248e82c44
+        image: qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6
         restartPolicy: Always
         securityContext:
           privileged: true
