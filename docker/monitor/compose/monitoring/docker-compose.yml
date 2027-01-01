@@ -56,7 +56,7 @@ services:
         restart: unless-stopped
     unifi-poller:
         restart: always
-        image: ghcr.io/unpoller/unpoller@sha256:cbb873ed8d234f317f605e0ed507ae0d2e809fdccbf928cf03ffdc8bb2524f2e
+        image: ghcr.io/unpoller/unpoller@sha256:e9a4c78722c7ae09c19dae147b19fe9303689e9b058cc4ab7ac8ea3446e6edef
         x-image-update-tag: latest
         environment:
             - UP_INFLUXDB_DISABLE=true
